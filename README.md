@@ -449,10 +449,10 @@ Potential future development includes:
 
 ## 13. Project Information
 
-**Project:** QuickBite — Campus Food Pre-Ordering System  
-**Repository:** https://github.com/ahmedz05/QuickBite  
-**Category:** Web Development / Full-Stack Application  
-**Backend:** Node.js and Express.js  
+**Project:** QuickBite — Campus Food Pre-Ordering System
+**Repository:** https://github.com/ahmedz05/QuickBite
+**Category:** Web Development / Full-Stack Application
+**Backend:** Node.js and Express.js
 **Database:** SQLite
 
 QuickBite demonstrates a complete multi-role ordering workflow with customer ordering, vendor fulfillment, administrator management, authentication, payment simulation, and persistent database storage.
