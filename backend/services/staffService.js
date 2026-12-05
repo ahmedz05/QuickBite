@@ -57,6 +57,7 @@ function login(payload) {
             staff_users.username,
             staff_users.password_hash,
             staff_users.role,
+            staff_users.token_version,
             vendors.name AS vendor_name
         FROM staff_users
         INNER JOIN vendors
@@ -73,7 +74,8 @@ function login(payload) {
         {
             type: "staff",
             vendorId: staff.vendor_id,
-            role: staff.role
+            role: staff.role,
+            tokenVersion: staff.token_version
         },
         getJwtSecret(),
         {
@@ -93,6 +95,50 @@ function login(payload) {
             vendor_name: staff.vendor_name
         }
     };
+}
+
+// Update a staff password and invalidate all previously issued tokens
+// for that staff account in one atomic database transaction.
+function resetPassword(staffId, passwordHash) {
+    if (
+        !Number.isSafeInteger(staffId) ||
+        staffId <= 0
+    ) {
+        throw createError("Invalid staff account ID.");
+    }
+
+    if (
+        typeof passwordHash !== "string" ||
+        passwordHash.length === 0
+    ) {
+        throw createError("A valid password hash is required.");
+    }
+
+    const transaction = db.transaction(() => {
+        const result = db.prepare(`
+            UPDATE staff_users
+            SET
+                password_hash = ?,
+                token_version = token_version + 1
+            WHERE id = ?
+        `).run(passwordHash, staffId);
+
+        if (result.changes !== 1) {
+            throw createError("Staff account not found.", 404);
+        }
+
+        return db.prepare(`
+            SELECT
+                id,
+                username,
+                vendor_id,
+                token_version
+            FROM staff_users
+            WHERE id = ?
+        `).get(staffId);
+    });
+
+    return transaction();
 }
 
 function getVendorOrders(vendorId) {
@@ -278,6 +324,7 @@ function updateOrderStatus(vendorOrderId, vendorId, newStatus) {
 
 module.exports = {
     login,
+    resetPassword,
     getVendorOrders,
     updateOrderStatus
 };

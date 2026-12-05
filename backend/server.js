@@ -4,11 +4,14 @@ require("dotenv").config();
 // Initialize the database before loading application routes.
 const db = require("./config/database");
 
-// Apply customer-related schema changes before the server accepts requests.
+// Apply database migrations before accepting requests.
 const migrateCustomers = require("./database/migrateCustomers");
-migrateCustomers(db);
+const migrateStaffTokenVersion = require("./database/migrateStaffTokenVersion");
 
-// Load the application only after database initialization and migration.
+migrateCustomers(db);
+migrateStaffTokenVersion(db);
+
+// Load the application only after database initialization and migrations.
 const app = require("./app");
 
 const PORT = process.env.PORT || 3000;

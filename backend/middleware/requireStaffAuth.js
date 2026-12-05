@@ -73,6 +73,23 @@ function requireStaffAuth(req, res, next) {
         });
     }
 
+    // Tokens issued before this feature are treated as version 0.
+    // This preserves existing sessions until a password reset occurs.
+    const tokenVersion =
+        decoded.tokenVersion === undefined
+            ? 0
+            : decoded.tokenVersion;
+
+    if (
+        !Number.isSafeInteger(tokenVersion) ||
+        tokenVersion < 0
+    ) {
+        return res.status(401).json({
+            success: false,
+            message: "Invalid staff authentication token."
+        });
+    }
+
     try {
         const staff = db.prepare(`
             SELECT
@@ -80,6 +97,7 @@ function requireStaffAuth(req, res, next) {
                 staff_users.vendor_id,
                 staff_users.username,
                 staff_users.role,
+                staff_users.token_version,
                 vendors.name AS vendor_name
             FROM staff_users
             INNER JOIN vendors
@@ -92,6 +110,14 @@ function requireStaffAuth(req, res, next) {
             return res.status(401).json({
                 success: false,
                 message: "Staff account is no longer active."
+            });
+        }
+
+        // Reject tokens issued before the account's latest password reset.
+        if (tokenVersion !== staff.token_version) {
+            return res.status(401).json({
+                success: false,
+                message: "Staff session is no longer valid. Please log in again."
             });
         }
 

@@ -40,6 +40,10 @@ db.exec(`
         password_hash TEXT NOT NULL,
         role TEXT NOT NULL DEFAULT 'staff'
             CHECK (role IN ('staff', 'manager')),
+
+        token_version INTEGER NOT NULL DEFAULT 0
+            CHECK (token_version >= 0),
+
         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (vendor_id) REFERENCES vendors(id)
     );
@@ -114,7 +118,7 @@ db.exec(`
         vendor_order_id INTEGER NOT NULL,
         menu_item_id INTEGER NOT NULL,
 
-        -- Preserve the item details at the time of ordering.
+        -- Preserve item details at the time of ordering.
         item_name TEXT NOT NULL,
         quantity INTEGER NOT NULL CHECK (quantity > 0),
         unit_price REAL NOT NULL CHECK (unit_price >= 0),
