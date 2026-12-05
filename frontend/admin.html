@@ -1,0 +1,324 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101522">
+    <title>QuickBite | Admin Dashboard</title>
+    <link rel="stylesheet" href="css/admin.css">
+    <script src="js/admin.js" defer></script>
+</head>
+<body>
+
+    <!-- LOGIN SCREEN -->
+    <main id="loginScreen" class="login-screen">
+        <section class="login-card">
+            <div class="brand-mark">QB</div>
+            <p class="eyebrow">QUICKBITE MANAGEMENT</p>
+            <h1>Admin Portal</h1>
+            <p class="muted">Sign in to manage the QuickBite platform.</p>
+
+            <form id="loginForm">
+                <label for="username">Username</label>
+                <input
+                    id="username"
+                    name="username"
+                    type="text"
+                    autocomplete="username"
+                    required
+                    maxlength="80"
+                    placeholder="Enter admin username"
+                >
+
+                <label for="password">Password</label>
+                <input
+                    id="password"
+                    name="password"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                    placeholder="Enter your password"
+                >
+
+                <p id="loginError" class="message error" role="alert"></p>
+
+                <button id="loginButton" class="primary-button" type="submit">
+                    Sign In
+                </button>
+            </form>
+
+            <p class="login-footer">Authorized administrators only.</p>
+        </section>
+    </main>
+
+    <!-- DASHBOARD -->
+    <div id="dashboardScreen" class="dashboard hidden">
+
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-mark">QB</div>
+                <div>
+                    <strong>QuickBite</strong>
+                    <span>Administration</span>
+                </div>
+            </div>
+
+            <div class="sidebar-label">WORKSPACE</div>
+
+            <nav class="navigation" aria-label="Admin navigation">
+                <button class="nav-link active" data-section="overview">
+                    <span>▦</span> Overview
+                </button>
+                <button class="nav-link" data-section="vendors">
+                    <span>▣</span> Vendors
+                </button>
+                <button class="nav-link" data-section="menu">
+                    <span>☷</span> Menu Items
+                </button>
+                <button class="nav-link" data-section="customers">
+                    <span>♙</span> Customers
+                </button>
+                <button class="nav-link" data-section="orders">
+                    <span>▤</span> Orders
+                </button>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="admin-profile">
+                    <div class="profile-avatar">A</div>
+                    <div class="profile-info">
+                        <strong id="sidebarUsername">Administrator</strong>
+                        <span>Platform Admin</span>
+                    </div>
+                </div>
+
+                <button id="logoutButton" class="logout-button">
+                    ↪ Sign Out
+                </button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+
+            <header class="topbar">
+                <div>
+                    <p class="eyebrow">QUICKBITE / MANAGEMENT</p>
+                    <h1 id="pageTitle">Overview</h1>
+                </div>
+
+                <div class="topbar-right">
+                    <span class="admin-status">
+                        <span class="status-dot"></span>
+                        Administrator
+                    </span>
+                </div>
+            </header>
+
+            <div id="globalMessage" class="message" role="status"></div>
+
+            <!-- OVERVIEW -->
+            <section id="section-overview" class="content-section">
+                <div class="section-heading">
+                    <div>
+                        <h2>Platform Overview</h2>
+                        <p>Monitor your campus food ordering platform.</p>
+                    </div>
+                    <button class="secondary-button" data-refresh="overview">
+                        ↻ Refresh
+                    </button>
+                </div>
+
+                <div id="statsGrid" class="stats-grid">
+                    <article class="stat-card">
+                        <span>Total Vendors</span>
+                        <strong id="statVendors">—</strong>
+                        <small id="statActiveVendors">Active: —</small>
+                    </article>
+
+                    <article class="stat-card">
+                        <span>Menu Items</span>
+                        <strong id="statMenu">—</strong>
+                        <small id="statAvailableMenu">Available: —</small>
+                    </article>
+
+                    <article class="stat-card">
+                        <span>Customers</span>
+                        <strong id="statCustomers">—</strong>
+                        <small>Registered accounts</small>
+                    </article>
+
+                    <article class="stat-card">
+                        <span>Total Orders</span>
+                        <strong id="statOrders">—</strong>
+                        <small>Platform-wide orders</small>
+                    </article>
+                </div>
+
+                <article class="panel welcome-panel">
+                    <div>
+                        <p class="eyebrow">CONTROL CENTER</p>
+                        <h2>Welcome to QuickBite.</h2>
+                        <p>
+                            Manage vendors, menu availability, customers,
+                            and campus orders from one place.
+                        </p>
+                    </div>
+                    <div class="welcome-symbol">QB</div>
+                </article>
+            </section>
+
+            <!-- VENDORS -->
+            <section id="section-vendors" class="content-section hidden">
+                <div class="section-heading">
+                    <div>
+                        <h2>Vendor Management</h2>
+                        <p>Review vendors and control their platform access.</p>
+                    </div>
+                    <button class="secondary-button" data-refresh="vendors">
+                        ↻ Refresh
+                    </button>
+                </div>
+
+                <div class="panel table-panel">
+                    <div class="table-heading">
+                        <h3>Registered Vendors</h3>
+                        <span id="vendorCount" class="count-label">0 vendors</span>
+                    </div>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Vendor</th>
+                                    <th>Menu Items</th>
+                                    <th>Orders</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="vendorsTable">
+                                <tr><td colspan="5" class="empty-cell">Loading vendors...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MENU -->
+            <section id="section-menu" class="content-section hidden">
+                <div class="section-heading">
+                    <div>
+                        <h2>Menu Management</h2>
+                        <p>Review menu items and control availability.</p>
+                    </div>
+                    <button class="secondary-button" data-refresh="menu">
+                        ↻ Refresh
+                    </button>
+                </div>
+
+                <div class="panel table-panel">
+                    <div class="table-heading">
+                        <h3>All Menu Items</h3>
+                        <span id="menuCount" class="count-label">0 items</span>
+                    </div>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th>Vendor</th>
+                                    <th>Category</th>
+                                    <th>Price</th>
+                                    <th>Availability</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="menuTable">
+                                <tr><td colspan="6" class="empty-cell">Loading menu...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CUSTOMERS -->
+            <section id="section-customers" class="content-section hidden">
+                <div class="section-heading">
+                    <div>
+                        <h2>Customer Directory</h2>
+                        <p>View registered QuickBite customer accounts.</p>
+                    </div>
+                    <button class="secondary-button" data-refresh="customers">
+                        ↻ Refresh
+                    </button>
+                </div>
+
+                <div class="panel table-panel">
+                    <div class="table-heading">
+                        <h3>Registered Customers</h3>
+                        <span id="customerCount" class="count-label">0 customers</span>
+                    </div>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Customer</th>
+                                    <th>Email</th>
+                                    <th>Account Type</th>
+                                    <th>Status</th>
+                                    <th>Joined</th>
+                                </tr>
+                            </thead>
+                            <tbody id="customersTable">
+                                <tr><td colspan="5" class="empty-cell">Loading customers...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ORDERS -->
+            <section id="section-orders" class="content-section hidden">
+                <div class="section-heading">
+                    <div>
+                        <h2>Order Monitoring</h2>
+                        <p>View platform-wide orders and vendor fulfillment.</p>
+                    </div>
+                    <button class="secondary-button" data-refresh="orders">
+                        ↻ Refresh
+                    </button>
+                </div>
+
+                <div class="panel table-panel">
+                    <div class="table-heading">
+                        <h3>All Platform Orders</h3>
+                        <span id="orderCount" class="count-label">0 orders</span>
+                    </div>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Order</th>
+                                    <th>Customer</th>
+                                    <th>Total</th>
+                                    <th>Payment</th>
+                                    <th>Created</th>
+                                    <th>Details</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ordersTable">
+                                <tr><td colspan="6" class="empty-cell">Loading orders...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <footer class="dashboard-footer">
+                QuickBite Administration · Campus Food Pre-Ordering System
+            </footer>
+        </main>
+    </div>
+
+</body>
+</html>

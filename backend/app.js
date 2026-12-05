@@ -1,3 +1,4 @@
+
 const express = require("express");
 const path = require("path");
 
@@ -7,6 +8,7 @@ const menuRoutes = require("./routes/menuRoutes");
 const orderRoutes = require("./routes/orderRoutes");
 const staffRoutes = require("./routes/staffRoutes");
 const customerRoutes = require("./routes/customerRoutes");
+const adminRoutes = require("./routes/adminRoutes");
 
 const app = express();
 
@@ -21,6 +23,7 @@ app.use("/api/menu", menuRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/staff", staffRoutes);
 app.use("/api/customers", customerRoutes);
+app.use("/api/admin", adminRoutes);
 
 // Serve frontend files
 const frontendPath = path.join(__dirname, "../frontend");

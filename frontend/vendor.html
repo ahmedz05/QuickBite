@@ -1,0 +1,252 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101828">
+    <title>Vendor Portal | QuickBite</title>
+
+    <link rel="stylesheet" href="css/vendor.css">
+    <script src="js/vendor.js" defer></script>
+</head>
+<body>
+
+    <div id="loginScreen" class="login-screen">
+        <div class="login-card">
+            <a href="index.html" class="brand">
+                <span class="brand-mark">Q</span>
+                <span>Quick<span>Bite</span></span>
+            </a>
+
+            <div class="login-heading">
+                <span class="eyebrow">VENDOR PORTAL</span>
+                <h1>Welcome back</h1>
+                <p>Sign in to manage your vendor orders.</p>
+            </div>
+
+            <form id="loginForm">
+                <label for="username">Username</label>
+                <input
+                    id="username"
+                    name="username"
+                    type="text"
+                    maxlength="80"
+                    autocomplete="username"
+                    required
+                >
+
+                <label for="password">Password</label>
+                <input
+                    id="password"
+                    name="password"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                >
+
+                <p id="loginError" class="error-message" role="alert"></p>
+
+                <button id="loginButton" type="submit" class="primary-button">
+                    Sign in
+                </button>
+            </form>
+
+            <a href="index.html" class="back-link">
+                ← Back to QuickBite
+            </a>
+        </div>
+    </div>
+
+    <div id="dashboardScreen" class="dashboard-screen" hidden>
+
+        <aside class="sidebar" id="sidebar">
+            <a href="vendor.html" class="brand sidebar-brand">
+                <span class="brand-mark">Q</span>
+                <span>Quick<span>Bite</span></span>
+            </a>
+
+            <div class="sidebar-label">WORKSPACE</div>
+
+            <nav class="sidebar-nav">
+                <a href="#overview" class="nav-link active" data-view="overview">
+                    <span>▦</span> Overview
+                </a>
+
+                <a href="#orders" class="nav-link" data-view="orders">
+                    <span>▤</span> Orders
+                </a>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="sidebar-vendor">
+                    <span class="vendor-avatar" id="sidebarAvatar">V</span>
+                    <div>
+                        <strong id="sidebarVendorName">Vendor</strong>
+                        <small id="sidebarStaffName">Staff</small>
+                    </div>
+                </div>
+
+                <button id="logoutButton" class="logout-button">
+                    ↪ Sign out
+                </button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+
+            <header class="topbar">
+                <button id="menuToggle" class="menu-toggle" aria-label="Toggle navigation">
+                    ☰
+                </button>
+
+                <div>
+                    <span class="eyebrow">VENDOR WORKSPACE</span>
+                    <h2 id="pageTitle">Overview</h2>
+                </div>
+
+                <button id="refreshButton" class="secondary-button">
+                    ↻ Refresh
+                </button>
+            </header>
+
+            <section class="content-area">
+
+                <div id="overviewView" class="dashboard-view">
+
+                    <div class="welcome-section">
+                        <div>
+                            <h1 id="welcomeTitle">Welcome back!</h1>
+                            <p>Here's what's happening with your orders today.</p>
+                        </div>
+                        <span class="live-indicator">● Connected</span>
+                    </div>
+
+                    <div class="stats-grid">
+
+                        <article class="stat-card">
+                            <span class="stat-label">Total Orders</span>
+                            <strong id="totalOrders">0</strong>
+                            <small>All available orders</small>
+                        </article>
+
+                        <article class="stat-card">
+                            <span class="stat-label">Pending</span>
+                            <strong id="pendingOrders">0</strong>
+                            <small>Waiting to be prepared</small>
+                        </article>
+
+                        <article class="stat-card">
+                            <span class="stat-label">Preparing</span>
+                            <strong id="preparingOrders">0</strong>
+                            <small>Currently in preparation</small>
+                        </article>
+
+                        <article class="stat-card">
+                            <span class="stat-label">Ready for Pickup</span>
+                            <strong id="readyOrders">0</strong>
+                            <small>Waiting for collection</small>
+                        </article>
+
+                        <article class="stat-card">
+                            <span class="stat-label">Collected</span>
+                            <strong id="collectedOrders">0</strong>
+                            <small>Successfully completed</small>
+                        </article>
+
+                    </div>
+
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <span class="eyebrow">LATEST ACTIVITY</span>
+                                <h2>Recent orders</h2>
+                            </div>
+
+                            <button class="text-button" data-go-orders>
+                                View all →
+                            </button>
+                        </div>
+
+                        <div id="recentOrders" class="orders-list"></div>
+                    </section>
+
+                </div>
+
+                <div id="ordersView" class="dashboard-view" hidden>
+
+                    <div class="orders-heading">
+                        <div>
+                            <h1>Order management</h1>
+                            <p>Manage and fulfill your vendor orders.</p>
+                        </div>
+                    </div>
+
+                    <div class="order-toolbar">
+                        <input
+                            type="search"
+                            id="orderSearch"
+                            placeholder="Search order number..."
+                            aria-label="Search orders"
+                        >
+
+                        <select id="statusFilter" aria-label="Filter by status">
+                            <option value="all">All statuses</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Preparing">Preparing</option>
+                            <option value="Ready for Pickup">Ready for Pickup</option>
+                            <option value="Collected">Collected</option>
+                        </select>
+
+                        <select id="dateFilter" aria-label="Filter by date">
+                            <option value="all">All dates</option>
+                            <option value="today">Today</option>
+                            <option value="7days">Last 7 days</option>
+                        </select>
+
+                        <select id="sortOrders" aria-label="Sort orders">
+                            <option value="newest">Newest first</option>
+                            <option value="oldest">Oldest first</option>
+                        </select>
+                    </div>
+
+                    <div class="orders-count">
+                        <span id="ordersCount">0 orders</span>
+                    </div>
+
+                    <div id="ordersList" class="orders-list"></div>
+
+                </div>
+
+                <div id="dashboardError" class="error-banner" role="alert" hidden></div>
+
+            </section>
+
+        </main>
+    </div>
+
+    <div id="orderModal" class="modal" hidden>
+        <div class="modal-backdrop" data-close-modal></div>
+
+        <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalOrderNumber">
+
+            <div class="modal-header">
+                <div>
+                    <span class="eyebrow">ORDER DETAILS</span>
+                    <h2 id="modalOrderNumber">Order</h2>
+                </div>
+
+                <button id="closeModalButton" class="close-button" aria-label="Close order details">
+                    ×
+                </button>
+            </div>
+
+            <div id="modalOrderContent"></div>
+
+        </section>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+</body>
+</html>
