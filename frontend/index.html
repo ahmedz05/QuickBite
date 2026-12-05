@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -17,10 +18,16 @@
             <a href="#menu">Explore Menu</a>
         </nav>
 
-        <button class="cart-toggle" id="cartToggle" type="button">
-            <span>My Cart</span>
-            <span class="cart-count" id="cartCount">0</span>
-        </button>
+        <div class="navbar-actions">
+            <button class="account-toggle" id="accountToggle" type="button">
+                <span id="accountButtonLabel">Sign in</span>
+            </button>
+
+            <button class="cart-toggle" id="cartToggle" type="button">
+                <span>My Cart</span>
+                <span class="cart-count" id="cartCount">0</span>
+            </button>
+        </div>
     </header>
 
     <main>
@@ -140,6 +147,241 @@
     </aside>
 
     <div class="overlay" id="overlay"></div>
+
+    <!-- Customer account modal -->
+    <section
+        class="account-modal"
+        id="accountModal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="accountModalTitle"
+        aria-hidden="true"
+        hidden
+    >
+        <div class="account-dialog">
+            <div class="account-modal-header">
+                <div>
+                    <span class="eyebrow">QUICKBITE ACCOUNT</span>
+                    <h2 id="accountModalTitle">Welcome back.</h2>
+                </div>
+
+                <button
+                    class="close-modal"
+                    id="closeAccount"
+                    type="button"
+                    aria-label="Close account"
+                >
+                    ×
+                </button>
+            </div>
+
+            <div id="accountContent">
+                <!-- Login and registration -->
+                <div id="authView">
+                    <div class="account-tabs">
+                        <button
+                            class="account-tab active"
+                            id="showLoginTab"
+                            type="button"
+                        >
+                            Sign in
+                        </button>
+
+                        <button
+                            class="account-tab"
+                            id="showRegisterTab"
+                            type="button"
+                        >
+                            Create account
+                        </button>
+                    </div>
+
+                    <form id="loginForm" class="account-form">
+                        <h3>Sign in to QuickBite</h3>
+                        <p>Access your account and keep track of your orders.</p>
+
+                        <label for="loginEmail">Email address</label>
+                        <input
+                            id="loginEmail"
+                            name="email"
+                            type="email"
+                            maxlength="254"
+                            autocomplete="email"
+                            placeholder="you@example.com"
+                            required
+                        >
+
+                        <label for="loginPassword">Password</label>
+                        <input
+                            id="loginPassword"
+                            name="password"
+                            type="password"
+                            minlength="8"
+                            maxlength="72"
+                            autocomplete="current-password"
+                            placeholder="Enter your password"
+                            required
+                        >
+
+                        <p
+                            class="account-error"
+                            id="loginError"
+                            role="alert"
+                            hidden
+                        ></p>
+
+                        <button
+                            class="checkout-button"
+                            id="loginButton"
+                            type="submit"
+                        >
+                            Sign in
+                        </button>
+
+                        <p class="account-switch">
+                            New to QuickBite?
+                            <button id="switchToRegister" type="button">
+                                Create an account
+                            </button>
+                        </p>
+                    </form>
+
+                    <form id="registerForm" class="account-form" hidden>
+                        <h3>Create your account</h3>
+                        <p>Join QuickBite and make campus ordering easier.</p>
+
+                        <label for="registerName">Full name</label>
+                        <input
+                            id="registerName"
+                            name="full_name"
+                            type="text"
+                            minlength="2"
+                            maxlength="80"
+                            autocomplete="name"
+                            placeholder="Enter your full name"
+                            required
+                        >
+
+                        <label for="registerEmail">Email address</label>
+                        <input
+                            id="registerEmail"
+                            name="email"
+                            type="email"
+                            maxlength="254"
+                            autocomplete="email"
+                            placeholder="you@example.com"
+                            required
+                        >
+
+                        <label for="registerPassword">Password</label>
+                        <input
+                            id="registerPassword"
+                            name="password"
+                            type="password"
+                            minlength="8"
+                            maxlength="72"
+                            autocomplete="new-password"
+                            placeholder="At least 8 characters"
+                            required
+                        >
+
+                        <label for="confirmPassword">Confirm password</label>
+                        <input
+                            id="confirmPassword"
+                            name="confirm_password"
+                            type="password"
+                            minlength="8"
+                            maxlength="72"
+                            autocomplete="new-password"
+                            placeholder="Enter your password again"
+                            required
+                        >
+
+                        <p class="account-note">
+                            Public registration currently creates student accounts.
+                        </p>
+
+                        <p
+                            class="account-error"
+                            id="registerError"
+                            role="alert"
+                            hidden
+                        ></p>
+
+                        <button
+                            class="checkout-button"
+                            id="registerButton"
+                            type="submit"
+                        >
+                            Create account
+                        </button>
+
+                        <p class="account-switch">
+                            Already have an account?
+                            <button id="switchToLogin" type="button">
+                                Sign in
+                            </button>
+                        </p>
+                    </form>
+                </div>
+
+                <!-- Authenticated customer profile -->
+                <div id="profileView" hidden>
+                    <div class="profile-card">
+                        <div class="profile-avatar" id="profileAvatar">
+                            QB
+                        </div>
+
+                        <div>
+                            <h3 id="profileName">Customer</h3>
+                            <p id="profileEmail"></p>
+                            <span class="account-type-label" id="profileAccountType">
+                                Student
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="account-orders">
+                        <div class="account-section-heading">
+                            <div>
+                                <span class="eyebrow">YOUR ACTIVITY</span>
+                                <h3>Order history</h3>
+                            </div>
+
+                            <button
+                                class="secondary-button refresh-orders-button"
+                                id="refreshOrders"
+                                type="button"
+                            >
+                                Refresh
+                            </button>
+                        </div>
+
+                        <div id="customerOrders">
+                            <p class="loading-message">
+                                Your orders will appear here.
+                            </p>
+                        </div>
+                    </div>
+
+                    <p
+                        class="account-error"
+                        id="profileError"
+                        role="alert"
+                        hidden
+                    ></p>
+
+                    <button
+                        class="logout-button"
+                        id="logoutButton"
+                        type="button"
+                    >
+                        Sign out
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
 
     <!-- Checkout modal -->
     <section

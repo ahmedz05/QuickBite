@@ -1,3 +1,4 @@
+
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
 
 :root {
@@ -81,6 +82,12 @@ a {
 
 .navbar nav a:hover {
     color: var(--primary);
+}
+
+.navbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
 }
 
 .cart-toggle {
@@ -829,9 +836,13 @@ a {
     background: white;
     color: var(--text);
     border: 1px solid var(--border);
-    padding: 13px;
+    padding: 10px 13px;
     border-radius: 10px;
+    font: inherit;
+    font-size: 0.85rem;
     font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s;
 }
 
 .secondary-button:hover {
@@ -884,9 +895,312 @@ footer .logo {
     font-size: 11px;
 }
 
+/* =========================================
+   CUSTOMER ACCOUNT
+========================================= */
+
+.account-toggle {
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    padding: 11px 18px;
+    border-radius: 999px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.account-toggle:hover {
+    background: #fff1e5;
+    border-color: var(--primary);
+}
+
+.account-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    background: rgba(25, 20, 16, 0.58);
+    backdrop-filter: blur(5px);
+    overflow-y: auto;
+}
+
+.account-modal[hidden],
+.account-modal[hidden] .account-dialog {
+    display: none;
+}
+
+.account-dialog {
+    width: min(100%, 510px);
+    max-height: min(90vh, 850px);
+    max-height: min(90dvh, 850px);
+    overflow-y: auto;
+    background: #fffdf9;
+    border-radius: 22px;
+    padding: 30px;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.2);
+    margin: auto;
+}
+
+.account-modal-header,
+.account-section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+}
+
+.account-modal-header {
+    margin-bottom: 25px;
+}
+
+.account-modal-header h2 {
+    margin: 7px 0 0;
+    font-size: 1.8rem;
+}
+
+.close-modal {
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border: none;
+    border-radius: 50%;
+    background: #f3eee8;
+    color: var(--text);
+    font-size: 25px;
+    cursor: pointer;
+}
+
+.account-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 5px;
+    margin-bottom: 25px;
+    border-radius: 12px;
+    background: #f5f0e9;
+}
+
+.account-tab {
+    padding: 11px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: #756c64;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.account-tab.active {
+    background: white;
+    color: var(--primary-dark);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.account-form h3,
+.account-orders h3 {
+    margin: 0 0 7px;
+    font-size: 1.25rem;
+}
+
+.account-form > p:not(.account-error),
+.account-switch,
+.account-note {
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.account-form > label,
+.account-form > input {
+    display: block;
+    width: 100%;
+}
+
+.account-form > label {
+    margin: 17px 0 7px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.account-form > input {
+    min-height: 46px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: white;
+    color: var(--text);
+    font: inherit;
+    outline: none;
+}
+
+.account-form > input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(233, 120, 53, 0.12);
+}
+
+.account-form .checkout-button {
+    width: 100%;
+    margin-top: 15px;
+}
+
+.account-switch {
+    margin-top: 20px;
+    text-align: center;
+}
+
+.account-switch button {
+    border: none;
+    background: none;
+    color: var(--primary-dark);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.account-note {
+    padding: 10px 12px;
+    border-radius: 9px;
+    background: #fff4e9;
+}
+
+.account-error {
+    padding: 11px 13px;
+    margin-bottom: 12px;
+    border: 1px solid #f1c5bd;
+    border-radius: 9px;
+    background: #fff0ed;
+    color: #a63124;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.profile-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px;
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    background: #fff8f0;
+}
+
+.profile-avatar {
+    display: grid;
+    flex-shrink: 0;
+    width: 58px;
+    height: 58px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--primary);
+    color: white;
+    font-size: 1.2rem;
+    font-weight: 800;
+}
+
+.profile-card h3 {
+    margin: 0 0 5px;
+}
+
+.profile-card p {
+    margin: 0 0 7px;
+    color: var(--muted);
+    font-size: 0.88rem;
+    overflow-wrap: anywhere;
+}
+
+.account-type-label {
+    display: inline-block;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: #f3e5d7;
+    color: #9b572e;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: capitalize;
+}
+
+.account-orders {
+    margin-top: 27px;
+}
+
+.account-section-heading {
+    margin-bottom: 15px;
+}
+
+.customer-order-card {
+    padding: 15px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: white;
+}
+
+.customer-order-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.customer-order-card h4 {
+    margin: 0 0 5px;
+    font-size: 0.95rem;
+    overflow-wrap: anywhere;
+}
+
+.customer-order-card small {
+    color: var(--muted);
+}
+
+.customer-order-total {
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.customer-order-status {
+    display: inline-block;
+    padding: 5px 9px;
+    margin: 3px 4px 3px 0;
+    border-radius: 999px;
+    background: #f4eee7;
+    color: #69594c;
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+.logout-button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 25px;
+    border: 1px solid #e9c8c0;
+    border-radius: 10px;
+    background: white;
+    color: #a33b2f;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.logout-button:hover {
+    background: #fff0ed;
+}
+
+/* Modal body scroll lock */
 body.modal-open {
     overflow: hidden;
 }
+
+/* =========================================
+   RESPONSIVE LAYOUT
+========================================= */
 
 @media (max-width: 1000px) {
     .menu-grid {
@@ -965,6 +1279,30 @@ body.modal-open {
     }
 }
 
+@media (max-width: 600px) {
+    .account-dialog {
+        padding: 22px 18px;
+        border-radius: 17px;
+    }
+
+    .account-modal {
+        padding: 10px;
+    }
+
+    .account-modal-header h2 {
+        font-size: 1.5rem;
+    }
+
+    .navbar-actions {
+        gap: 7px;
+    }
+
+    .account-toggle {
+        padding: 9px 12px;
+        font-size: 0.85rem;
+    }
+}
+
 @media (max-width: 380px) {
     .menu-grid {
         grid-template-columns: 1fr;
@@ -976,5 +1314,28 @@ body.modal-open {
 
     .checkout-modal-header h2 {
         font-size: 21px;
+    }
+}
+/* =========================================
+   ACCESSIBILITY IMPROVEMENTS
+========================================= */
+
+/* Visible keyboard focus for interactive controls */
+.account-modal button:focus-visible,
+.account-toggle:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 3px;
+}
+
+/* Respect users who prefer reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .account-modal *,
+    .account-toggle,
+    .customer-order-card,
+    .logout-button {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
     }
 }
