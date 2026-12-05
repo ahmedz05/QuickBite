@@ -1,10 +1,12 @@
-
 const express = require("express");
 const path = require("path");
 
 const healthRoutes = require("./routes/healthRoutes");
 const vendorRoutes = require("./routes/vendorRoutes");
 const menuRoutes = require("./routes/menuRoutes");
+const orderRoutes = require("./routes/orderRoutes");
+const staffRoutes = require("./routes/staffRoutes");
+const customerRoutes = require("./routes/customerRoutes");
 
 const app = express();
 
@@ -16,10 +18,25 @@ app.use(express.urlencoded({ extended: true }));
 app.use("/api/health", healthRoutes);
 app.use("/api/vendors", vendorRoutes);
 app.use("/api/menu", menuRoutes);
+app.use("/api/orders", orderRoutes);
+app.use("/api/staff", staffRoutes);
+app.use("/api/customers", customerRoutes);
 
 // Serve frontend files
 const frontendPath = path.join(__dirname, "../frontend");
 app.use(express.static(frontendPath));
+
+// Centralized error handler
+app.use((err, req, res, next) => {
+    console.error("Application error:", err);
+
+    res.status(err.status || 500).json({
+        success: false,
+        message: err.status
+            ? err.message
+            : "An unexpected server error occurred."
+    });
+});
 
 // Handle unknown API endpoints
 app.use("/api", (req, res) => {
@@ -34,16 +51,6 @@ app.use((req, res) => {
     res.status(404).json({
         success: false,
         message: "Page not found."
-    });
-});
-
-// Centralized error handler
-app.use((err, req, res, next) => {
-    console.error("Application error:", err);
-
-    res.status(err.status || 500).json({
-        success: false,
-        message: "An unexpected server error occurred."
     });
 });
 

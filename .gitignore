@@ -1,7 +1,13 @@
 node_modules/
 .env
+
+# SQLite database files
 *.db
 *.sqlite
 *.sqlite3
+*.db-shm
+*.db-wal
+*.db-journal
+
 .DS_Store
 npm-debug.log*

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="QuickBite - Order your campus food ahead and skip the queue.">
+    <title>QuickBite | Campus Food Ordering</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/app.js" defer></script>
+</head>
+<body>
+    <header class="navbar">
+        <a href="/" class="logo">Quick<span>Bite.</span></a>
+
+        <nav>
+            <a href="#vendors">Vendors</a>
+            <a href="#menu">Explore Menu</a>
+        </nav>
+
+        <button class="cart-toggle" id="cartToggle" type="button">
+            <span>My Cart</span>
+            <span class="cart-count" id="cartCount">0</span>
+        </button>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div class="hero-content">
+                <span class="eyebrow">YOUR CAMPUS, YOUR FOOD</span>
+                <h1>Good food.<br><span>Zero waiting.</span></h1>
+                <p>
+                    Discover campus favorites, order ahead, and
+                    collect your food when it's ready.
+                </p>
+                <a href="#vendors" class="primary-button">Explore vendors</a>
+            </div>
+
+            <div class="hero-decoration">
+                <div class="food-circle">🍔</div>
+                <div class="floating-food food-one">🍕</div>
+                <div class="floating-food food-two">🍟</div>
+                <div class="floating-food food-three">🥤</div>
+            </div>
+        </section>
+
+        <section class="section vendors-section" id="vendors">
+            <div class="section-heading">
+                <div>
+                    <span class="eyebrow">THE CAMPUS COLLECTION</span>
+                    <h2>Find your favorite spot.</h2>
+                </div>
+            </div>
+
+            <div class="vendor-grid" id="vendorGrid">
+                <p class="loading-message">Loading vendors...</p>
+            </div>
+        </section>
+
+        <section class="section menu-section" id="menu">
+            <div class="section-heading">
+                <div>
+                    <span class="eyebrow">MADE FOR YOUR CRAVINGS</span>
+                    <h2>Explore the menu.</h2>
+                    <p class="section-description" id="menuSubtitle">
+                        Discover what's cooking around campus.
+                    </p>
+                </div>
+            </div>
+
+            <div class="menu-controls">
+                <input
+                    type="search"
+                    id="searchInput"
+                    placeholder="Search food..."
+                    aria-label="Search food items"
+                >
+
+                <select id="categoryFilter" aria-label="Filter by category">
+                    <option value="">All categories</option>
+                </select>
+
+                <select id="vendorFilter" aria-label="Filter by vendor">
+                    <option value="">All vendors</option>
+                </select>
+            </div>
+
+            <div class="menu-grid" id="menuGrid">
+                <p class="loading-message">Loading menu...</p>
+            </div>
+        </section>
+    </main>
+
+    <aside
+        class="cart-panel"
+        id="cartPanel"
+        aria-label="Shopping cart"
+        aria-hidden="true"
+    >
+        <div class="cart-header">
+            <div>
+                <span class="eyebrow">YOUR ORDER</span>
+                <h2>Shopping cart</h2>
+            </div>
+
+            <button
+                class="close-cart"
+                id="closeCart"
+                type="button"
+                aria-label="Close cart"
+            >
+                ×
+            </button>
+        </div>
+
+        <p class="cart-vendor" id="cartVendor"></p>
+
+        <div class="cart-items" id="cartItems">
+            <p class="empty-cart">Your cart is looking a little hungry.</p>
+        </div>
+
+        <div class="cart-footer">
+            <div class="cart-total">
+                <span>Estimated total</span>
+                <strong id="cartTotal">EGP 0.00</strong>
+            </div>
+
+            <button
+                class="checkout-button"
+                id="checkoutButton"
+                type="button"
+                disabled
+            >
+                Continue to checkout
+            </button>
+
+            <p class="payment-note">
+                One checkout. Multiple campus vendors. Prices are verified by the server.
+            </p>
+        </div>
+    </aside>
+
+    <div class="overlay" id="overlay"></div>
+
+    <!-- Checkout modal -->
+    <section
+        class="checkout-modal"
+        id="checkoutModal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="checkoutTitle"
+        aria-hidden="true"
+        hidden
+    >
+        <div class="checkout-dialog">
+            <div class="checkout-modal-header">
+                <div>
+                    <span class="eyebrow">ALMOST THERE</span>
+                    <h2 id="checkoutTitle">Complete your order</h2>
+                </div>
+
+                <button
+                    class="close-modal"
+                    id="closeCheckout"
+                    type="button"
+                    aria-label="Close checkout"
+                >
+                    ×
+                </button>
+            </div>
+
+            <div id="checkoutContent">
+                <form id="checkoutForm">
+                    <div class="checkout-summary">
+                        <h3>Order summary</h3>
+                        <div id="checkoutItems"></div>
+
+                        <div class="checkout-summary-total">
+                            <span>Estimated total</span>
+                            <strong id="checkoutTotal">EGP 0.00</strong>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3>Your details</h3>
+
+                        <label for="studentName">Full name</label>
+                        <input
+                            id="studentName"
+                            name="student_name"
+                            type="text"
+                            minlength="2"
+                            maxlength="80"
+                            autocomplete="name"
+                            placeholder="Enter your full name"
+                            required
+                        >
+
+                        <label for="studentEmail">Email address</label>
+                        <input
+                            id="studentEmail"
+                            name="student_email"
+                            type="email"
+                            maxlength="254"
+                            autocomplete="email"
+                            placeholder="student@example.com"
+                            required
+                        >
+
+                        <label for="pickupTime">Pickup time</label>
+                        <select id="pickupTime" name="pickup_time" required>
+                            <option value="ASAP">As soon as possible</option>
+                            <option value="In 15 minutes">In 15 minutes</option>
+                            <option value="In 30 minutes">In 30 minutes</option>
+                            <option value="In 45 minutes">In 45 minutes</option>
+                            <option value="In 1 hour">In 1 hour</option>
+                        </select>
+                    </div>
+
+                    <div class="form-section">
+                        <h3>Payment method</h3>
+
+                        <label class="payment-option">
+                            <input
+                                type="radio"
+                                name="payment_method"
+                                value="card"
+                                checked
+                            >
+                            <span>
+                                <strong>Credit / Debit Card</strong>
+                                <small>Simulated online payment</small>
+                            </span>
+                        </label>
+
+                        <label class="payment-option">
+                            <input
+                                type="radio"
+                                name="payment_method"
+                                value="wallet"
+                            >
+                            <span>
+                                <strong>Digital Wallet</strong>
+                                <small>Simulated online payment</small>
+                            </span>
+                        </label>
+
+                        <label class="payment-option">
+                            <input
+                                type="radio"
+                                name="payment_method"
+                                value="cash"
+                            >
+                            <span>
+                                <strong>Cash at Pickup</strong>
+                                <small>Pay when collecting your order</small>
+                            </span>
+                        </label>
+
+                        <div class="simulation-control" id="simulationControl">
+                            <label for="simulationResult">
+                                Simulated payment result
+                            </label>
+
+                            <select id="simulationResult">
+                                <option value="success">
+                                    Successful payment
+                                </option>
+                                <option value="failure">
+                                    Failed payment (test)
+                                </option>
+                            </select>
+
+                            <p class="payment-note">
+                                This is a course-project payment simulation.
+                                No real payment or card details are collected.
+                            </p>
+                        </div>
+                    </div>
+
+                    <p
+                        class="checkout-error"
+                        id="checkoutError"
+                        role="alert"
+                        hidden
+                    ></p>
+
+                    <button
+                        class="checkout-button place-order-button"
+                        id="placeOrderButton"
+                        type="submit"
+                    >
+                        Place order
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <footer>
+        <a href="/" class="logo">Quick<span>Bite.</span></a>
+        <p>Good food, better campus days.</p>
+        <p class="copyright">
+            © 2026 QuickBite. Campus Food Pre-Ordering System.
+        </p>
+    </footer>
+</body>
+</html>
