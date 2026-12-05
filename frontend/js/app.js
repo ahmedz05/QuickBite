@@ -1,6 +1,7 @@
 
 const API_BASE = "/api";
 const CART_STORAGE_KEY = "quickbite-cart";
+const CUSTOMER_TOKEN_KEY = "quickbite-customer-token";
 
 function loadSavedCart() {
     try {
@@ -14,13 +15,25 @@ function loadSavedCart() {
     }
 }
 
+function loadCustomerToken() {
+    try {
+        return sessionStorage.getItem(CUSTOMER_TOKEN_KEY) || null;
+    } catch {
+        return null;
+    }
+}
+
 const state = {
     vendors: [],
     menu: [],
     selectedVendor: null,
     cart: loadSavedCart(),
     submittingOrder: false,
-    currentOrder: null
+    currentOrder: null,
+    customerToken: loadCustomerToken(),
+    customer: null,
+    loadingOrders: false,
+    loggingOut: false
 };
 
 const elements = {
@@ -49,7 +62,43 @@ const elements = {
     closeCheckout: document.getElementById("closeCheckout"),
     placeOrderButton: document.getElementById("placeOrderButton"),
     simulationControl: document.getElementById("simulationControl"),
-    simulationResult: document.getElementById("simulationResult")
+    simulationResult: document.getElementById("simulationResult"),
+
+    accountToggle: document.getElementById("accountToggle"),
+    accountButtonLabel: document.getElementById("accountButtonLabel"),
+    accountModal: document.getElementById("accountModal"),
+    closeAccount: document.getElementById("closeAccount"),
+    accountModalTitle: document.getElementById("accountModalTitle"),
+
+    authView: document.getElementById("authView"),
+    showLoginTab: document.getElementById("showLoginTab"),
+    showRegisterTab: document.getElementById("showRegisterTab"),
+
+    loginForm: document.getElementById("loginForm"),
+    loginEmail: document.getElementById("loginEmail"),
+    loginPassword: document.getElementById("loginPassword"),
+    loginError: document.getElementById("loginError"),
+    loginButton: document.getElementById("loginButton"),
+    switchToRegister: document.getElementById("switchToRegister"),
+
+    registerForm: document.getElementById("registerForm"),
+    registerName: document.getElementById("registerName"),
+    registerEmail: document.getElementById("registerEmail"),
+    registerPassword: document.getElementById("registerPassword"),
+    confirmPassword: document.getElementById("confirmPassword"),
+    registerError: document.getElementById("registerError"),
+    registerButton: document.getElementById("registerButton"),
+    switchToLogin: document.getElementById("switchToLogin"),
+
+    profileView: document.getElementById("profileView"),
+    profileAvatar: document.getElementById("profileAvatar"),
+    profileName: document.getElementById("profileName"),
+    profileEmail: document.getElementById("profileEmail"),
+    profileAccountType: document.getElementById("profileAccountType"),
+    refreshOrders: document.getElementById("refreshOrders"),
+    customerOrders: document.getElementById("customerOrders"),
+    profileError: document.getElementById("profileError"),
+    logoutButton: document.getElementById("logoutButton")
 };
 
 const checkoutFormTemplate =
@@ -70,6 +119,10 @@ const categoryIcons = {
     Sandwiches: "🥪"
 };
 
+// --------------------------------------------------
+// API HELPERS
+// --------------------------------------------------
+
 async function fetchJSON(url, options = {}) {
     const response = await fetch(url, options);
 
@@ -82,13 +135,66 @@ async function fetchJSON(url, options = {}) {
     }
 
     if (!response.ok || !result.success) {
-        throw new Error(
+        const error = new Error(
             result.message || "Something went wrong. Please try again."
         );
+
+        error.status = response.status;
+        throw error;
     }
 
     return result;
 }
+
+function getCustomerHeaders(additionalHeaders = {}) {
+    const headers = {
+        ...additionalHeaders
+    };
+
+    if (state.customerToken) {
+        headers.Authorization = `Bearer ${state.customerToken}`;
+    }
+
+    return headers;
+}
+
+function saveCustomerSession(token) {
+    state.customerToken = token;
+
+    try {
+        sessionStorage.setItem(CUSTOMER_TOKEN_KEY, token);
+    } catch (error) {
+        console.error("Unable to save customer session:", error);
+    }
+}
+
+function clearCustomerSession() {
+    state.customerToken = null;
+    state.customer = null;
+
+    try {
+        sessionStorage.removeItem(CUSTOMER_TOKEN_KEY);
+    } catch (error) {
+        console.error("Unable to clear customer session:", error);
+    }
+
+    updateAccountButton();
+    showAuthenticationView("login");
+}
+
+function handleExpiredSession(error) {
+    if (error && error.status === 401 && state.customerToken) {
+        clearCustomerSession();
+        showToast("Your session has expired. Please sign in again.");
+        return true;
+    }
+
+    return false;
+}
+
+// --------------------------------------------------
+// APPLICATION INITIALIZATION
+// --------------------------------------------------
 
 async function initializeApp() {
     try {
@@ -116,6 +222,43 @@ async function initializeApp() {
             '<p class="empty-message">Unable to load the menu.</p>';
     }
 }
+
+async function initializeAccount() {
+    updateAccountButton();
+
+    if (!state.customerToken) {
+        showAuthenticationView("login");
+        return;
+    }
+
+    try {
+        const result = await fetchJSON(
+            `${API_BASE}/customers/me`,
+            {
+                headers: getCustomerHeaders()
+            }
+        );
+
+        state.customer = result.data;
+
+        updateAccountButton();
+        renderCustomerProfile();
+
+        await loadCustomerOrders();
+    } catch (error) {
+        console.error("Customer session initialization error:", error);
+
+        if (error.status === 401) {
+            clearCustomerSession();
+        } else {
+            showToast("Unable to load your account. Please try again.");
+        }
+    }
+}
+
+// --------------------------------------------------
+// MENU AND VENDORS
+// --------------------------------------------------
 
 function reconcileCartWithMenu() {
     const validCart = [];
@@ -268,6 +411,10 @@ function renderMenu() {
         });
     });
 }
+
+// --------------------------------------------------
+// CART
+// --------------------------------------------------
 
 function addToCart(itemId) {
     const item = state.menu.find(food => food.id === itemId);
@@ -439,6 +586,522 @@ function closeCart() {
     elements.overlay.classList.remove("visible");
 }
 
+// --------------------------------------------------
+// CUSTOMER ACCOUNT MODAL
+// --------------------------------------------------
+
+function openAccountModal() {
+    elements.accountModal.hidden = false;
+    elements.accountModal.setAttribute("aria-hidden", "false");
+    document.body.classList.add("modal-open");
+
+    if (state.customer) {
+        renderCustomerProfile();
+        loadCustomerOrders();
+    } else {
+        showAuthenticationView("login");
+    }
+}
+
+function closeAccountModal() {
+    elements.accountModal.hidden = true;
+    elements.accountModal.setAttribute("aria-hidden", "true");
+
+    if (elements.checkoutModal.hidden) {
+        document.body.classList.remove("modal-open");
+    }
+}
+
+function updateAccountButton() {
+    if (!state.customer) {
+        elements.accountButtonLabel.textContent = "Sign in";
+        return;
+    }
+
+    const firstName = state.customer.full_name
+        .trim()
+        .split(/\s+/)[0];
+
+    elements.accountButtonLabel.textContent =
+        firstName || "My account";
+}
+
+function showAuthenticationView(mode = "login") {
+    elements.authView.hidden = false;
+    elements.profileView.hidden = true;
+
+    elements.accountModalTitle.textContent =
+        mode === "register" ? "Create your account." : "Welcome back.";
+
+    elements.loginForm.hidden = mode !== "login";
+    elements.registerForm.hidden = mode !== "register";
+
+    elements.showLoginTab.classList.toggle(
+        "active",
+        mode === "login"
+    );
+
+    elements.showRegisterTab.classList.toggle(
+        "active",
+        mode === "register"
+    );
+
+    clearAccountErrors();
+
+    if (mode === "login") {
+        elements.loginEmail.focus();
+    } else {
+        elements.registerName.focus();
+    }
+}
+
+function showProfileView() {
+    elements.authView.hidden = true;
+    elements.profileView.hidden = false;
+
+    elements.accountModalTitle.textContent = "Your account.";
+}
+
+function clearAccountErrors() {
+    elements.loginError.hidden = true;
+    elements.loginError.textContent = "";
+
+    elements.registerError.hidden = true;
+    elements.registerError.textContent = "";
+
+    elements.profileError.hidden = true;
+    elements.profileError.textContent = "";
+}
+
+function showAccountError(element, message) {
+    element.textContent = message;
+    element.hidden = false;
+}
+
+function setAuthButtonLoading(button, isLoading, loadingText, defaultText) {
+    button.disabled = isLoading;
+    button.textContent = isLoading ? loadingText : defaultText;
+}
+
+function renderCustomerProfile() {
+    if (!state.customer) return;
+
+    const customer = state.customer;
+
+    const initials = customer.full_name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map(part => part.charAt(0).toUpperCase())
+        .join("");
+
+    elements.profileAvatar.textContent = initials || "QB";
+    elements.profileName.textContent = customer.full_name;
+    elements.profileEmail.textContent = customer.email;
+
+    elements.profileAccountType.textContent =
+        formatAccountType(customer.account_type);
+
+    updateAccountButton();
+    showProfileView();
+}
+
+function formatAccountType(accountType) {
+    if (!accountType) return "Customer";
+
+    return accountType.charAt(0).toUpperCase() +
+        accountType.slice(1);
+}
+
+// --------------------------------------------------
+// CUSTOMER REGISTRATION AND LOGIN
+// --------------------------------------------------
+
+async function handleLogin(event) {
+    event.preventDefault();
+
+    clearAccountErrors();
+
+    const formData = new FormData(elements.loginForm);
+
+    const payload = {
+        email: String(formData.get("email") || "").trim(),
+        password: String(formData.get("password") || "")
+    };
+
+    setAuthButtonLoading(
+        elements.loginButton,
+        true,
+        "Signing in...",
+        "Sign in"
+    );
+
+    try {
+        const result = await fetchJSON(
+            `${API_BASE}/customers/login`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(payload)
+            }
+        );
+
+        await completeCustomerAuthentication(result.data);
+
+        elements.loginForm.reset();
+
+        showToast("Welcome back to QuickBite.");
+    } catch (error) {
+        console.error("Customer login error:", error);
+
+        showAccountError(
+            elements.loginError,
+            error.message
+        );
+    } finally {
+        setAuthButtonLoading(
+            elements.loginButton,
+            false,
+            "Signing in...",
+            "Sign in"
+        );
+    }
+}
+
+async function handleRegistration(event) {
+    event.preventDefault();
+
+    clearAccountErrors();
+
+    const formData = new FormData(elements.registerForm);
+
+    const fullName = String(
+        formData.get("full_name") || ""
+    ).trim();
+
+    const email = String(
+        formData.get("email") || ""
+    ).trim();
+
+    const password = String(
+        formData.get("password") || ""
+    );
+
+    const confirmPassword = String(
+        formData.get("confirm_password") || ""
+    );
+
+    if (password !== confirmPassword) {
+        showAccountError(
+            elements.registerError,
+            "Your passwords do not match."
+        );
+        return;
+    }
+
+    if (new TextEncoder().encode(password).length > 72) {
+        showAccountError(
+            elements.registerError,
+            "Your password cannot exceed 72 UTF-8 bytes."
+        );
+        return;
+    }
+
+    const payload = {
+        full_name: fullName,
+        email,
+        password
+    };
+
+    setAuthButtonLoading(
+        elements.registerButton,
+        true,
+        "Creating account...",
+        "Create account"
+    );
+
+    try {
+        const result = await fetchJSON(
+            `${API_BASE}/customers/register`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(payload)
+            }
+        );
+
+        await completeCustomerAuthentication(result.data);
+
+        elements.registerForm.reset();
+
+        showToast("Your QuickBite account is ready!");
+    } catch (error) {
+        console.error("Customer registration error:", error);
+
+        showAccountError(
+            elements.registerError,
+            error.message
+        );
+    } finally {
+        setAuthButtonLoading(
+            elements.registerButton,
+            false,
+            "Creating account...",
+            "Create account"
+        );
+    }
+}
+
+async function completeCustomerAuthentication(authData) {
+    if (!authData || !authData.token || !authData.customer) {
+        throw new Error("The server returned incomplete account details.");
+    }
+
+    saveCustomerSession(authData.token);
+
+    state.customer = authData.customer;
+
+    updateAccountButton();
+    renderCustomerProfile();
+
+    await loadCustomerOrders();
+}
+
+async function logoutCustomer() {
+    if (state.loggingOut || !state.customerToken) {
+        return;
+    }
+
+    state.loggingOut = true;
+
+    elements.logoutButton.disabled = true;
+    elements.logoutButton.textContent = "Signing out...";
+
+    elements.profileError.hidden = true;
+    elements.profileError.textContent = "";
+
+    try {
+        await fetchJSON(
+            `${API_BASE}/customers/logout`,
+            {
+                method: "POST",
+                headers: getCustomerHeaders()
+            }
+        );
+
+        // Clear the local session only after the server confirms logout.
+        clearCustomerSession();
+
+        elements.loginForm.reset();
+        elements.registerForm.reset();
+
+        closeAccountModal();
+
+        showToast("You have been signed out.");
+    } catch (error) {
+        console.error("Customer logout error:", error);
+
+        if (error.status === 401) {
+            // The server has already rejected this session.
+            // It is safe to clear the local token.
+            clearCustomerSession();
+
+            elements.loginForm.reset();
+            elements.registerForm.reset();
+
+            closeAccountModal();
+
+            showToast("Your session has expired. You've been signed out.");
+        } else {
+            // Keep the customer signed in so they can retry.
+            showAccountError(
+                elements.profileError,
+                error.message ||
+                    "Unable to sign out. Please check your connection and try again."
+            );
+        }
+    } finally {
+        state.loggingOut = false;
+
+        elements.logoutButton.disabled = false;
+        elements.logoutButton.textContent = "Sign out";
+    }
+
+    // The shopping cart is intentionally preserved.
+}
+
+// --------------------------------------------------
+// CUSTOMER ORDER HISTORY
+// --------------------------------------------------
+
+async function loadCustomerOrders() {
+    if (!state.customerToken || !state.customer) return;
+    if (state.loadingOrders) return;
+
+    state.loadingOrders = true;
+
+    elements.refreshOrders.disabled = true;
+    elements.refreshOrders.textContent = "Loading...";
+
+    elements.customerOrders.innerHTML =
+        '<p class="loading-message">Loading your orders...</p>';
+
+    elements.profileError.hidden = true;
+    elements.profileError.textContent = "";
+
+    try {
+        const result = await fetchJSON(
+            `${API_BASE}/customers/me/orders`,
+            {
+                headers: getCustomerHeaders()
+            }
+        );
+
+        renderCustomerOrders(result.data || []);
+    } catch (error) {
+        console.error("Order history error:", error);
+
+        if (handleExpiredSession(error)) {
+            return;
+        }
+
+        elements.customerOrders.innerHTML =
+            '<p class="empty-message">Unable to load your order history.</p>';
+
+        showAccountError(
+            elements.profileError,
+            error.message
+        );
+    } finally {
+        state.loadingOrders = false;
+
+        elements.refreshOrders.disabled = false;
+        elements.refreshOrders.textContent = "Refresh";
+    }
+}
+
+function renderCustomerOrders(orders) {
+    if (!Array.isArray(orders) || orders.length === 0) {
+        elements.customerOrders.innerHTML = `
+            <div class="empty-orders">
+                <p>You haven't placed any orders yet.</p>
+                <span>Your QuickBite orders will appear here.</span>
+            </div>
+        `;
+        return;
+    }
+
+    elements.customerOrders.innerHTML = orders.map(order => {
+        const vendorOrders = Array.isArray(order.vendor_orders)
+            ? order.vendor_orders
+            : [];
+
+        return `
+            <article class="customer-order-card">
+                <div class="customer-order-header">
+                    <div>
+                        <span class="eyebrow">ORDER NUMBER</span>
+                        <h4>${escapeHTML(order.order_number)}</h4>
+                    </div>
+
+                    <span class="order-payment-status ${getPaymentStatusClass(order.payment_status)}">
+                        ${escapeHTML(order.payment_status)}
+                    </span>
+                </div>
+
+                <div class="customer-order-meta">
+                    <span>${formatDate(order.created_at)}</span>
+                    <strong>${formatPrice(order.total_amount)}</strong>
+                </div>
+
+                <div class="customer-order-vendors">
+                    ${vendorOrders.map(vendorOrder => `
+                        <div class="customer-order-vendor">
+                            <div class="customer-order-vendor-heading">
+                                <strong>${escapeHTML(vendorOrder.vendor_name)}</strong>
+                                <span class="order-status-label">
+                                    ${escapeHTML(vendorOrder.status)}
+                                </span>
+                            </div>
+
+                            <div class="customer-order-items">
+                                ${(vendorOrder.items || []).map(item => `
+                                    <div class="customer-order-item">
+                                        <span>
+                                            ${escapeHTML(item.item_name)}
+                                            × ${Number(item.quantity)}
+                                        </span>
+                                        <span>${formatPrice(item.subtotal)}</span>
+                                    </div>
+                                `).join("")}
+                            </div>
+                        </div>
+                    `).join("")}
+                </div>
+
+                <div class="customer-order-footer">
+                    <span>
+                        ${escapeHTML(formatPaymentMethod(order.payment_method))}
+                    </span>
+                    <span>
+                        ${vendorOrders.length}
+                        vendor${vendorOrders.length === 1 ? "" : "s"}
+                    </span>
+                </div>
+            </article>
+        `;
+    }).join("");
+}
+
+function getPaymentStatusClass(status) {
+    switch (status) {
+        case "Paid":
+            return "paid";
+
+        case "Failed":
+            return "failed";
+
+        case "Pay at Pickup":
+            return "pay-at-pickup";
+
+        default:
+            return "";
+    }
+}
+
+function formatPaymentMethod(method) {
+    const labels = {
+        card: "Card",
+        wallet: "Digital wallet",
+        cash: "Cash at pickup"
+    };
+
+    return labels[method] || method || "Unknown payment method";
+}
+
+function formatDate(dateValue) {
+    if (!dateValue) return "Date unavailable";
+
+    const date = new Date(dateValue);
+
+    if (Number.isNaN(date.getTime())) {
+        return "Date unavailable";
+    }
+
+    return date.toLocaleString(undefined, {
+        dateStyle: "medium",
+        timeStyle: "short"
+    });
+}
+
+// --------------------------------------------------
+// CHECKOUT
+// --------------------------------------------------
+
 function bindCheckoutForm() {
     elements.checkoutForm =
         document.getElementById("checkoutForm");
@@ -481,6 +1144,27 @@ function restoreCheckoutForm() {
     bindCheckoutForm();
 }
 
+function populateCheckoutIdentity() {
+    const nameInput = document.getElementById("studentName");
+    const emailInput = document.getElementById("studentEmail");
+
+    if (!nameInput || !emailInput) return;
+
+    if (state.customer) {
+        nameInput.value = state.customer.full_name;
+        emailInput.value = state.customer.email;
+
+        nameInput.readOnly = true;
+        emailInput.readOnly = true;
+    } else {
+        nameInput.value = "";
+        emailInput.value = "";
+
+        nameInput.readOnly = false;
+        emailInput.readOnly = false;
+    }
+}
+
 function openCheckout() {
     if (!state.cart.length) {
         showToast("Add some items before checking out.");
@@ -493,6 +1177,7 @@ function openCheckout() {
 
     closeCart();
     renderCheckoutSummary();
+    populateCheckoutIdentity();
 
     elements.checkoutError.hidden = true;
     elements.checkoutError.textContent = "";
@@ -503,7 +1188,11 @@ function openCheckout() {
 
     updatePaymentSimulationVisibility();
 
-    document.getElementById("studentName").focus();
+    if (!state.customer) {
+        document.getElementById("studentName").focus();
+    } else {
+        document.getElementById("pickupTime").focus();
+    }
 }
 
 function closeCheckoutModal() {
@@ -511,7 +1200,11 @@ function closeCheckoutModal() {
 
     elements.checkoutModal.hidden = true;
     elements.checkoutModal.setAttribute("aria-hidden", "true");
-    document.body.classList.remove("modal-open");
+
+    if (elements.accountModal.hidden) {
+        document.body.classList.remove("modal-open");
+    }
+
     state.currentOrder = null;
 }
 
@@ -544,6 +1237,8 @@ function getSelectedPaymentMethod() {
 
 function updatePaymentSimulationVisibility() {
     const paymentMethod = getSelectedPaymentMethod();
+
+    if (!elements.simulationControl) return;
 
     elements.simulationControl.hidden = paymentMethod === "cash";
 }
@@ -583,13 +1278,13 @@ async function submitOrder(event) {
     const paymentMethod = getSelectedPaymentMethod();
 
     const payload = {
-        student_name: String(
-            formData.get("student_name") || ""
-        ).trim(),
+        student_name: state.customer
+            ? state.customer.full_name
+            : String(formData.get("student_name") || "").trim(),
 
-        student_email: String(
-            formData.get("student_email") || ""
-        ).trim(),
+        student_email: state.customer
+            ? state.customer.email
+            : String(formData.get("student_email") || "").trim(),
 
         pickup_time: String(
             formData.get("pickup_time") || "ASAP"
@@ -613,9 +1308,9 @@ async function submitOrder(event) {
     try {
         const result = await fetchJSON(`${API_BASE}/orders`, {
             method: "POST",
-            headers: {
+            headers: getCustomerHeaders({
                 "Content-Type": "application/json"
-            },
+            }),
             body: JSON.stringify(payload)
         });
 
@@ -635,11 +1330,22 @@ async function submitOrder(event) {
         );
     } catch (error) {
         console.error("Checkout error:", error);
-        showCheckoutError(error.message);
+
+        if (handleExpiredSession(error)) {
+            showCheckoutError(
+                "Your session expired. Please sign in again before placing this order."
+            );
+        } else {
+            showCheckoutError(error.message);
+        }
     } finally {
         setSubmitting(false);
     }
 }
+
+// --------------------------------------------------
+// ORDER RESULT AND PAYMENT RETRY
+// --------------------------------------------------
 
 function renderOrderResult(order, paymentSuccessful, studentEmail) {
     const isCash = order.payment_method === "cash";
@@ -705,7 +1411,7 @@ function renderOrderResult(order, paymentSuccessful, studentEmail) {
 
                 <div class="result-suborder">
                     <span>Payment method</span>
-                    <strong>${escapeHTML(order.payment_method)}</strong>
+                    <strong>${escapeHTML(formatPaymentMethod(order.payment_method))}</strong>
                 </div>
 
                 <div class="result-suborder">
@@ -714,7 +1420,7 @@ function renderOrderResult(order, paymentSuccessful, studentEmail) {
                 </div>
 
                 <div class="result-suborder">
-                    <span>Student email</span>
+                    <span>Customer email</span>
                     <strong>${escapeHTML(studentEmail)}</strong>
                 </div>
             </div>
@@ -754,6 +1460,13 @@ function renderOrderResult(order, paymentSuccessful, studentEmail) {
             elements.checkoutModal.hidden = true;
             elements.checkoutModal.setAttribute("aria-hidden", "true");
             document.body.classList.remove("modal-open");
+
+            state.currentOrder = null;
+
+            if (state.customer) {
+                loadCustomerOrders();
+            }
+
             window.location.hash = "menu";
         }
     );
@@ -785,9 +1498,9 @@ async function retryPayment() {
             `${API_BASE}/orders/${encodeURIComponent(order.id)}/payment`,
             {
                 method: "POST",
-                headers: {
+                headers: getCustomerHeaders({
                     "Content-Type": "application/json"
-                },
+                }),
                 body: JSON.stringify({
                     payment_method: paymentMethod,
                     simulation_result: simulationResult
@@ -804,12 +1517,27 @@ async function retryPayment() {
         );
     } catch (error) {
         console.error("Payment retry error:", error);
-        showToast(error.message);
 
-        retryButton.disabled = false;
-        retryButton.textContent = "Retry simulated payment";
+        if (handleExpiredSession(error)) {
+            showToast("Your session expired. Please sign in again.");
+        } else {
+            showToast(error.message);
+        }
+
+        const currentRetryButton =
+            document.getElementById("retryPaymentButton");
+
+        if (currentRetryButton) {
+            currentRetryButton.disabled = false;
+            currentRetryButton.textContent =
+                "Retry simulated payment";
+        }
     }
 }
+
+// --------------------------------------------------
+// TOASTS AND UTILITIES
+// --------------------------------------------------
 
 let toastTimeout;
 
@@ -836,6 +1564,64 @@ function escapeHTML(value) {
         '"': "&quot;",
         "'": "&#39;"
     })[character]);
+}
+
+// --------------------------------------------------
+// EVENT LISTENERS
+// --------------------------------------------------
+
+function initializeAccountEventListeners() {
+    elements.accountToggle.addEventListener(
+        "click",
+        openAccountModal
+    );
+
+    elements.closeAccount.addEventListener(
+        "click",
+        closeAccountModal
+    );
+
+    elements.accountModal.addEventListener("click", event => {
+        if (event.target === elements.accountModal) {
+            closeAccountModal();
+        }
+    });
+
+    elements.showLoginTab.addEventListener("click", () => {
+        showAuthenticationView("login");
+    });
+
+    elements.showRegisterTab.addEventListener("click", () => {
+        showAuthenticationView("register");
+    });
+
+    elements.switchToRegister.addEventListener("click", () => {
+        showAuthenticationView("register");
+    });
+
+    elements.switchToLogin.addEventListener("click", () => {
+        showAuthenticationView("login");
+    });
+
+    elements.loginForm.addEventListener(
+        "submit",
+        handleLogin
+    );
+
+    elements.registerForm.addEventListener(
+        "submit",
+        handleRegistration
+    );
+
+    elements.refreshOrders.addEventListener(
+        "click",
+        loadCustomerOrders
+    );
+
+    elements.logoutButton.addEventListener(
+        "click",
+        logoutCustomer
+    );
 }
 
 function initializeEventListeners() {
@@ -890,8 +1676,16 @@ function initializeEventListeners() {
     });
 
     document.addEventListener("keydown", event => {
+        if (event.key !== "Escape") return;
+
         if (
-            event.key === "Escape" &&
+            !elements.accountModal.hidden
+        ) {
+            closeAccountModal();
+            return;
+        }
+
+        if (
             !elements.checkoutModal.hidden &&
             !state.submittingOrder
         ) {
@@ -899,8 +1693,14 @@ function initializeEventListeners() {
         }
     });
 
+    initializeAccountEventListeners();
     bindCheckoutForm();
 }
 
+// --------------------------------------------------
+// START APPLICATION
+// --------------------------------------------------
+
 initializeEventListeners();
 initializeApp();
+initializeAccount();

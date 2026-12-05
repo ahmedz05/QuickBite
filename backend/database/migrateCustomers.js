@@ -38,6 +38,34 @@ function migrateCustomers(database = db) {
             `);
         }
 
+        // Customer authentication sessions.
+        database.exec(`
+            CREATE TABLE IF NOT EXISTS customer_sessions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                customer_id INTEGER NOT NULL
+                    REFERENCES customers(id)
+                    ON DELETE CASCADE,
+
+                session_id TEXT NOT NULL UNIQUE,
+
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                expires_at TEXT NOT NULL,
+
+                last_used_at TEXT,
+                revoked_at TEXT
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_customer_sessions_customer
+            ON customer_sessions(customer_id);
+
+            CREATE INDEX IF NOT EXISTS idx_customer_sessions_expiry
+            ON customer_sessions(expires_at);
+
+            CREATE INDEX IF NOT EXISTS idx_customer_sessions_active
+            ON customer_sessions(customer_id, revoked_at, expires_at);
+        `);
+
         database.exec(`
             CREATE INDEX IF NOT EXISTS idx_orders_customer
             ON orders(customer_id);
@@ -49,7 +77,9 @@ function migrateCustomers(database = db) {
 
     migration();
 
-    console.log("QuickBite customer migration completed successfully.");
+    console.log(
+        "QuickBite customer and session migration completed successfully."
+    );
 }
 
 // Allow this migration to run independently from the terminal.

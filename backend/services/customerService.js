@@ -1,6 +1,12 @@
+
+const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const db = require("../config/database");
+
+const SESSION_DURATION_DAYS = 30;
+const SESSION_DURATION_MS =
+    SESSION_DURATION_DAYS * 24 * 60 * 60 * 1000;
 
 function createError(message, status = 400) {
     const error = new Error(message);
@@ -33,7 +39,7 @@ function validateEmail(email) {
     );
 }
 
-function createCustomerToken(customer) {
+function createCustomerToken(customer, sessionId) {
     return jwt.sign(
         {
             type: "customer",
@@ -42,9 +48,36 @@ function createCustomerToken(customer) {
         getJwtSecret(),
         {
             subject: String(customer.id),
-            expiresIn: "30d"
+            jwtid: sessionId,
+            expiresIn: `${SESSION_DURATION_DAYS}d`
         }
     );
+}
+
+function createCustomerSession(customer) {
+    const sessionId = crypto.randomUUID();
+
+    const expiresAt = new Date(
+        Date.now() + SESSION_DURATION_MS
+    ).toISOString();
+
+    db.prepare(`
+        INSERT INTO customer_sessions (
+            customer_id,
+            session_id,
+            expires_at
+        )
+        VALUES (?, ?, ?)
+    `).run(
+        customer.id,
+        sessionId,
+        expiresAt
+    );
+
+    return {
+        token: createCustomerToken(customer, sessionId),
+        expires_in: `${SESSION_DURATION_DAYS}d`
+    };
 }
 
 function getPublicCustomer(customer) {
@@ -96,9 +129,6 @@ function register(payload) {
         );
     }
 
-    // Public registration currently creates student accounts only.
-    // TA and doctor account types can be enabled through an approved
-    // registration or invitation workflow in a later milestone.
     const accountType = "student";
 
     const existingCustomer = db.prepare(`
@@ -116,25 +146,45 @@ function register(payload) {
 
     const passwordHash = bcrypt.hashSync(password, 12);
 
-    let customerId;
-
     try {
-        const result = db.prepare(`
-            INSERT INTO customers (
-                full_name,
+        const createAccount = db.transaction(() => {
+            const result = db.prepare(`
+                INSERT INTO customers (
+                    full_name,
+                    email,
+                    password_hash,
+                    account_type
+                )
+                VALUES (?, ?, ?, ?)
+            `).run(
+                fullName,
                 email,
-                password_hash,
-                account_type
-            )
-            VALUES (?, ?, ?, ?)
-        `).run(
-            fullName,
-            email,
-            passwordHash,
-            accountType
-        );
+                passwordHash,
+                accountType
+            );
 
-        customerId = Number(result.lastInsertRowid);
+            const customerId = Number(result.lastInsertRowid);
+
+            const customer = db.prepare(`
+                SELECT
+                    id,
+                    full_name,
+                    email,
+                    account_type,
+                    created_at
+                FROM customers
+                WHERE id = ?
+            `).get(customerId);
+
+            const session = createCustomerSession(customer);
+
+            return {
+                ...session,
+                customer: getPublicCustomer(customer)
+            };
+        });
+
+        return createAccount();
     } catch (error) {
         if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
             throw createError(
@@ -145,23 +195,6 @@ function register(payload) {
 
         throw error;
     }
-
-    const customer = db.prepare(`
-        SELECT
-            id,
-            full_name,
-            email,
-            account_type,
-            created_at
-        FROM customers
-        WHERE id = ?
-    `).get(customerId);
-
-    return {
-        token: createCustomerToken(customer),
-        expires_in: "30d",
-        customer: getPublicCustomer(customer)
-    };
 }
 
 function login(payload) {
@@ -208,10 +241,38 @@ function login(payload) {
         throw createError("Invalid email or password.", 401);
     }
 
+    const createLoginSession = db.transaction(() => {
+        const session = createCustomerSession(customer);
+
+        return {
+            ...session,
+            customer: getPublicCustomer(customer)
+        };
+    });
+
+    return createLoginSession();
+}
+
+function logout(customerId, sessionId) {
+    if (
+        !Number.isSafeInteger(customerId) ||
+        customerId <= 0 ||
+        typeof sessionId !== "string" ||
+        sessionId.length === 0
+    ) {
+        throw createError("Invalid customer session.", 401);
+    }
+
+    db.prepare(`
+        UPDATE customer_sessions
+        SET revoked_at = CURRENT_TIMESTAMP
+        WHERE customer_id = ?
+            AND session_id = ?
+            AND revoked_at IS NULL
+    `).run(customerId, sessionId);
+
     return {
-        token: createCustomerToken(customer),
-        expires_in: "30d",
-        customer: getPublicCustomer(customer)
+        message: "You have been signed out successfully."
     };
 }
 
@@ -238,5 +299,6 @@ function getProfile(customerId) {
 module.exports = {
     register,
     login,
+    logout,
     getProfile
 };

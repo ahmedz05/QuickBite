@@ -36,6 +36,23 @@ router.post("/login", (req, res, next) => {
     }
 });
 
+// POST /api/customers/logout
+router.post("/logout", requireCustomerAuth, (req, res, next) => {
+    try {
+        const result = customerService.logout(
+            req.customer.id,
+            req.customerSessionId
+        );
+
+        res.status(200).json({
+            success: true,
+            message: result.message
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
 // GET /api/customers/me
 router.get("/me", requireCustomerAuth, (req, res, next) => {
     try {
@@ -51,7 +68,6 @@ router.get("/me", requireCustomerAuth, (req, res, next) => {
 });
 
 // GET /api/customers/me/orders
-// Return only orders belonging to the authenticated customer.
 router.get("/me/orders", requireCustomerAuth, (req, res, next) => {
     try {
         const orders = orderService.getCustomerOrders(req.customer.id);

@@ -44,6 +44,7 @@ let unavailableMenuItemId;
 
 let customerOne;
 let customerTwo;
+let customerOneSecondToken;
 
 let staffOneToken;
 let staffTwoToken;
@@ -110,7 +111,12 @@ async function loginStaff(username) {
     return response.body.data.token;
 }
 
-async function createCustomerOrder(customerToken, paymentMethod, items, simulationResult = "success") {
+async function createCustomerOrder(
+    customerToken,
+    paymentMethod,
+    items,
+    simulationResult = "success"
+) {
     return apiRequest("/api/orders", {
         method: "POST",
         headers: {
@@ -292,6 +298,12 @@ test("customers can register, log in, and receive the correct account type", asy
         loginResponse.body.data.customer.email,
         "customer.one@example.com"
     );
+
+    // Preserve the second independent session for logout tests.
+    customerOneSecondToken = loginResponse.body.data.token;
+
+    assert.ok(customerOneSecondToken);
+    assert.notEqual(customerOne.token, customerOneSecondToken);
 
     const duplicateResponse = await apiRequest("/api/customers/register", {
         method: "POST",
@@ -723,4 +735,111 @@ test("staff can update only their own suborders using valid status transitions",
     );
 
     assert.equal(backwardTransition.status, 409);
+});
+
+// --------------------------------------------------
+// CUSTOMER SESSION SECURITY TESTS
+// --------------------------------------------------
+
+test("customer can successfully log out of the current session", async () => {
+    const response = await apiRequest("/api/customers/logout", {
+        method: "POST",
+        headers: {
+            Authorization: `Bearer ${customerOne.token}`
+        }
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.success, true);
+    assert.equal(
+        response.body.message,
+        "You have been signed out successfully."
+    );
+
+    const session = db.prepare(`
+        SELECT revoked_at
+        FROM customer_sessions
+        WHERE customer_id = ?
+            AND session_id = (
+                SELECT session_id
+                FROM customer_sessions
+                WHERE customer_id = ?
+                ORDER BY id ASC
+                LIMIT 1
+            )
+    `).get(
+        customerOne.customer.id,
+        customerOne.customer.id
+    );
+
+    assert.ok(session);
+    assert.ok(session.revoked_at);
+});
+
+test("logged-out customer token cannot access the profile", async () => {
+    const response = await apiRequest("/api/customers/me", {
+        headers: {
+            Authorization: `Bearer ${customerOne.token}`
+        }
+    });
+
+    assert.equal(response.status, 401);
+    assert.equal(response.body.success, false);
+});
+
+test("logged-out customer token cannot create an authenticated order", async () => {
+    const response = await createCustomerOrder(
+        customerOne.token,
+        "card",
+        [
+            {
+                menu_item_id: menuItemOneId,
+                quantity: 1
+            }
+        ]
+    );
+
+    assert.equal(response.status, 401);
+    assert.equal(response.body.success, false);
+});
+
+test("logging out does not revoke another active session belonging to the same customer", async () => {
+    assert.ok(customerOneSecondToken);
+
+    const response = await apiRequest("/api/customers/me", {
+        headers: {
+            Authorization: `Bearer ${customerOneSecondToken}`
+        }
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.success, true);
+    assert.equal(
+        response.body.data.email,
+        "customer.one@example.com"
+    );
+
+    const activeSessions = db.prepare(`
+        SELECT COUNT(*) AS count
+        FROM customer_sessions
+        WHERE customer_id = ?
+            AND revoked_at IS NULL
+            AND datetime(expires_at) > CURRENT_TIMESTAMP
+    `).get(customerOne.customer.id);
+
+    assert.equal(activeSessions.count, 1);
+});
+
+test("an already-revoked customer session cannot be logged out again", async () => {
+    const response = await apiRequest("/api/customers/logout", {
+        method: "POST",
+        headers: {
+            Authorization: `Bearer ${customerOne.token}`
+        }
+    });
+
+    // Authentication middleware rejects the revoked session
+    // before the logout route can execute again.
+    assert.equal(response.status, 401);
+    assert.equal(response.body.success, false);
 });
