@@ -4,7 +4,7 @@
 
 Customers can browse vendors, explore menus, place orders from multiple vendors in a single checkout, and track their orders. Vendors receive and manage their own orders, while administrators oversee the platform through a dedicated management dashboard.
 
-The project was developed as a Web Development university project, with an emphasis on practical business rules, authentication, database management, and a modular backend.
+QuickBite is an independent software project focused on making campus food ordering more convenient. It is designed around a practical university use case: customers can pre-order from multiple on-campus vendors in one checkout, while vendors manage fulfillment independently and administrators oversee the platform. The current implementation emphasizes practical business rules, authentication, database management, and a modular backend.
 
 ## Screenshots
 
