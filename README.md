@@ -6,6 +6,18 @@ Customers can browse vendors, explore menus, place orders from multiple vendors 
 
 The project was developed as a Web Development university project, with an emphasis on practical business rules, authentication, database management, and a modular backend.
 
+## Screenshots
+
+The following screenshots show the customer storefront, checkout flow, and the vendor and administrator dashboards.
+
+| Customer storefront | Successful checkout |
+|---|---|
+| ![QuickBite customer storefront](docs/screenshots/Customer%20storefront.png) | ![Successful checkout](docs/screenshots/Successful%20checkout.png) |
+
+| Vendor dashboard | Admin dashboard |
+|---|---|
+| ![Vendor dashboard](docs/screenshots/Vendor%20Dashboard.png) | ![Admin dashboard](docs/screenshots/Admin%20Dashboard.png) |
+
 ---
 
 ## 1. Main Features
@@ -188,11 +200,11 @@ QuickBite/
 │
 ├── package.json
 ├── package-lock.json
-├── .env
+├── .env.example
 └── README.md
 ```
 
-The SQLite database is initialized by the backend. Database migrations run during server startup.
+The SQLite database is initialized by the backend. Database migrations run during server startup. The real `.env` file is created locally and is excluded from version control; only placeholder configuration belongs in the repository.
 
 ---
 
